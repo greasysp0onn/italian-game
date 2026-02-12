@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Italian Hero Ultimate 🇮🇹</title>
+
+<link rel="manifest" href="manifest.json">
+
+<style>
+:root {
+ --green:#58cc02;
+ --bg:#f4f4f4;
+ --card:white;
+ --text:black;
+}
+body.dark {
+ --bg:#121212;
+ --card:#1e1e1e;
+ --text:white;
+}
+body{
+ margin:0;
+ font-family:Arial;
+ background:var(--bg);
+ color:var(--text);
+ text-align:center;
+}
+header{
+ background:var(--green);
+ color:white;
+ padding:15px;
+ font-size:22px;
+}
+.container{
+ max-width:700px;
+ margin:20px auto;
+ background:var(--card);
+ padding:25px;
+ border-radius:20px;
+ box-shadow:0 5px 20px rgba(0,0,0,0.2);
+}
+button{
+ background:var(--green);
+ border:none;
+ padding:10px 15px;
+ margin:5px;
+ border-radius:10px;
+ color:white;
+ cursor:pointer;
+}
+button:disabled{opacity:0.4;}
+.progress-bar{
+ height:20px;
+ background:#ddd;
+ border-radius:10px;
+ overflow:hidden;
+}
+.progress{
+ height:100%;
+ width:0%;
+ background:var(--green);
+ transition:0.5s;
+}
+.map-node{
+ width:60px;
+ height:60px;
+ border-radius:50%;
+ background:var(--green);
+ margin:15px auto;
+ line-height:60px;
+ color:white;
+ font-weight:bold;
+ cursor:pointer;
+}
+.locked{
+ background:gray;
+}
+.badge{
+ background:gold;
+ padding:5px 10px;
+ border-radius:10px;
+ display:inline-block;
+ margin:5px;
+}
+</style>
+</head>
+<body>
+
+<header>🇮🇹 Italian Hero ULTIMATE</header>
+
+<div class="container">
+
+<h3 id="welcome"></h3>
+
+<div>
+❤️ <span id="lives"></span> |
+🔥 <span id="dailyStreak"></span> Day Streak |
+🏆 Level <span id="level"></span>
+</div>
+
+<div class="progress-bar">
+<div class="progress" id="xpBar"></div>
+</div>
+
+<button onclick="toggleDark()">🌙 Dark Mode</button>
+
+<h2>🗺 Learning Path</h2>
+<div id="map"></div>
+
+<div id="gameArea" style="display:none;">
+<h2 id="question"></h2>
+<button onclick="speak()">🔊 Pronounce</button>
+<div id="choices"></div>
+<p id="feedback"></p>
+</div>
+
+<h3>🏅 Achievements</h3>
+<div id="badges"></div>
+
+<h3>🌍 Global Leaderboard</h3>
+<div id="leaderboard">Coming soon...</div>
+
+</div>
+
+<script>
+
+// ================= PROFILE & SAVE =================
+
+let profile = JSON.parse(localStorage.getItem("profile")) || {
+ username: prompt("Enter username:"),
+ xp:0,
+ level:1,
+ lives:5,
+ lastLife:Date.now(),
+ dailyStreak:1,
+ lastPlayed:Date.now(),
+ unlocked:1
+};
+
+save();
+
+function save(){
+ localStorage.setItem("profile", JSON.stringify(profile));
+}
+
+document.getElementById("welcome").innerText="Welcome "+profile.username;
+
+// ================= LIVES REGEN =================
+
+function regenLives(){
+ let now=Date.now();
+ let diff=now-profile.lastLife;
+ if(profile.lives<5){
+   if(diff>60000){ // 1 min regen demo (change to 3600000 for 1hr)
+     profile.lives++;
+     profile.lastLife=now;
+     save();
+   }
+ }
+}
+
+setInterval(regenLives,5000);
+
+// ================= WORD DATABASE =================
+
+const database=[
+ {en:"Hello",it:"ciao",difficulty:1},
+ {en:"Thank you",it:"grazie",difficulty:1},
+ {en:"Water",it:"acqua",difficulty:2},
+ {en:"Airport",it:"aeroporto",difficulty:2},
+ {en:"Reservation",it:"prenotazione",difficulty:3},
+ {en:"Appointment",it:"appuntamento",difficulty:3}
+];
+
+// ================= MAP SYSTEM =================
+
+function buildMap(){
+ let map=document.getElementById("map");
+ map.innerHTML="";
+ for(let i=1;i<=5;i++){
+  let node=document.createElement("div");
+  node.className="map-node";
+  if(i>profile.unlocked) node.classList.add("locked");
+  node.innerText=i;
+  node.onclick=()=>startLevel(i);
+  map.appendChild(node);
+ }
+}
+buildMap();
+
+// ================= GAME =================
+
+let current;
+
+function startLevel(lvl){
+ if(lvl>profile.unlocked) return;
+ document.getElementById("gameArea").style.display="block";
+ newQuestion();
+}
+
+function newQuestion(){
+ let possible=database.filter(w=>w.difficulty<=profile.level);
+ current=possible[Math.floor(Math.random()*possible.length)];
+ document.getElementById("question").innerText=current.en;
+
+ let choices=[current.it];
+ while(choices.length<4){
+   let r=possible[Math.floor(Math.random()*possible.length)].it;
+   if(!choices.includes(r)) choices.push(r);
+ }
+ choices.sort(()=>Math.random()-0.5);
+
+ let div=document.getElementById("choices");
+ div.innerHTML="";
+ choices.forEach(c=>{
+  let b=document.createElement("button");
+  b.innerText=c;
+  b.onclick=()=>check(c);
+  div.appendChild(b);
+ });
+}
+
+function check(ans){
+ if(profile.lives<=0){ alert("Out of lives!"); return;}
+
+ if(ans===current.it){
+   profile.xp+=10;
+   document.getElementById("feedback").innerText="✅ Correct!";
+ }else{
+   profile.lives--;
+   document.getElementById("feedback").innerText="❌ Wrong!";
+ }
+
+ if(profile.xp>=profile.level*50){
+   profile.level++;
+   profile.unlocked++;
+   alert("LEVEL UP!");
+ }
+
+ updateUI();
+ save();
+ setTimeout(newQuestion,1500);
+}
+
+function updateUI(){
+ document.getElementById("level").innerText=profile.level;
+ document.getElementById("lives").innerText=profile.lives;
+ document.getElementById("dailyStreak").innerText=profile.dailyStreak;
+
+ let percent=(profile.xp%(profile.level*50))/(profile.level*50)*100;
+ document.getElementById("xpBar").style.width=percent+"%";
+
+ buildMap();
+}
+
+// ================= DARK MODE =================
+
+function toggleDark(){
+ document.body.classList.toggle("dark");
+}
+
+// ================= SPEECH =================
+
+function speak(){
+ let u=new SpeechSynthesisUtterance(current.it);
+ u.lang="it-IT";
+ speechSynthesis.speak(u);
+}
+
+// ================= BADGES =================
+
+function updateBadges(){
+ let b=document.getElementById("badges");
+ b.innerHTML="";
+ if(profile.level>=3) b.innerHTML+='<div class="badge">Level 3</div>';
+ if(profile.dailyStreak>=7) b.innerHTML+='<div class="badge">7 Day Streak</div>';
+}
+updateUI();
+updateBadges();
+
+// ================= PWA =================
+
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('sw.js');
+}
+
+</script>
+
+</body>
+</html>

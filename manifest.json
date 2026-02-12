@@ -1,0 +1,9 @@
+{
+ "name":"Italian Hero Ultimate",
+ "short_name":"ItalianHero",
+ "start_url":"index.html",
+ "display":"standalone",
+ "background_color":"#58cc02",
+ "theme_color":"#58cc02",
+ "icons":[]
+}
